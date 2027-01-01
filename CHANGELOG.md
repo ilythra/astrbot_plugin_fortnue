@@ -1,5 +1,20 @@
 # 变更日志
 
+## 2.2.0
+
+### 适配
+- 适配 **QQ 官方机器人（WebSocket，`qq_official`）**、**QQ 官方机器人（Webhook，`qq_official_webhook`）** 与 **Discord（`discord`）**，同时保留对 `aiocqhttp` 的支持。
+- 新增平台适配器兼容模块 `utils/adapter_utils.py`：
+  - 统一提取各平台头像 URL（`aiocqhttp` 使用 qlogo，Discord 使用 `display_avatar`，QQ 官方机器人优先使用 AstrBot 的 `sender_avatar`，无法获取时使用默认占位头像）。
+  - 非 `aiocqhttp` 平台使用 `{platform}:{user_id}` 作为用户数据 key，避免跨平台用户 ID 冲突，并兼容 `aiocqhttp` 历史数据。
+- `metadata.yaml` 声明支持的 AstrBot 版本（`>=4.5.0,<5`）与平台适配器列表（`support_platforms`）。
+
+### 修复
+- 修复 LLM 工具 `get_fortnue` 的参数类型标注 `userId(int)` 不符合 AstrBot 工具 schema 规范的问题，改为 `userId(string)`，同时兼容 QQ OpenID 等非数字用户 ID。
+
+### 文档
+- 升级插件描述，补充高度可定制的图源、图片审查、显示样式、运势内容与多平台适配说明；`metadata.yaml` 新增 `display_name`、`short_desc`、`category` 与 `tags` 字段。
+
 ## 2.1.0
 
 ### 新增

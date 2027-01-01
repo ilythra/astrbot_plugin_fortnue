@@ -2,7 +2,32 @@
 
 **关于此插件的命名，一开始是 fortune 打错了，后面干脆就这样了。**
 
-一个使用方法简单但是可调内容丰富的今日运势插件，旨在为用户提供精美的二次元风格运势图片。
+一个**高度可定制**的今日运势插件，旨在为用户提供精美的二次元风格运势图片、纯文本运势与 LLM 工具调用体验。
+
+## 为什么说它高度可定制？
+
+- **图源完全自定义**：支持静态列表、API 图源、对象列表图源，可自由配置图源权重、忽略列表、请求头、附加信息模板（PID/作者等）、图片镜像替换与网络代理。
+- **图片审查策略自定义**：支持 AstrBot 内置提供商或 OpenAI Compatible API，可配置图源黑白名单、重试/切换图源/提示用户/自动打码等失败处理策略，以及自定义审查提示词与马赛克块大小。
+- **显示样式自定义**：可配置头像大小、信息卡片高度、是否显示幸运提示与每日建议、JPEG 输出质量等。
+- **运势内容自定义**：通过 `fortune_data.json` 自由编辑运势等级、描述与今日建议。
+- **指令与 AI 能力丰富**：支持 `/jrys`、`/jryst`、`/jrysn`、`/jrysl` 管理指令组，并提供 `get_fortnue` LLM 工具。
+- **多平台适配**：一份插件即可适配 `aiocqhttp`、QQ 官方机器人（WebSocket / Webhook）与 Discord。
+
+# 支持的 AstrBot 版本与平台适配器
+
+- **支持的 AstrBot 版本**：`>=4.5.0,<5`（已在 AstrBot 4.x 环境适配）
+- **支持的平台适配器**：
+
+| 适配器 ID | 平台 / 接入方式 | 支持情况 |
+| :--- | :--- | :--- |
+| `aiocqhttp` | QQ（OneBot v11） | 完整支持（含 QQ 头像） |
+| `qq_official` | QQ 官方机器人（WebSocket） | 完整支持（图片自动转换上传；头像优先使用 AstrBot 传入的 `sender_avatar`，无头像时使用默认占位头像） |
+| `qq_official_webhook` | QQ 官方机器人（Webhook） | 完整支持（与 WebSocket 走同一套 QQ 官方能力） |
+| `discord` | Discord | 完整支持（头像取自 Discord 用户 `display_avatar`） |
+
+> [!NOTE]
+> - QQ 官方机器人的用户 ID 为 OpenID，无法通过 qlogo 获取 QQ 头像；AstrBot 新版会通过 `sender_avatar` 提供头像，旧版无该字段时自动使用默认占位头像。
+> - 不同平台的用户运势数据会按平台隔离（`aiocqhttp` 保持原有数据 key 以兼容历史数据）。
 
 # 使用
 ```plaintext
@@ -40,10 +65,12 @@
 | 指令 | 说明 | 示例 |
 | :--- | :--- | :--- |
 | `/jrys` | 生成今日运势图片 | `/jrys` |
+| `/jryst` | 生成今日运势纯文本（无图片） | `/jryst` |
 | `/jrysl source <图源名称>` | 指定图源生成运势 | `/jrysl source pixiv` |
 | `/jrysl last` | 获取上一张生成的运势背景图 (原图) | `/jrysl last` |
 | `/jrysn` | 随机从图源中获取一张背景图 (无运势信息) | `/jrysn` |
 | `/jrysl none source <图源名称>` | 从指定图源获取背景图 | `/jrysl none source pixiv` |
+| `/jrysl restore` | 重置所有人的运势数据 | `/jrysl restore` |
 
 # 图源配置指南
 

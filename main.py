@@ -13,10 +13,16 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .config import ConfigLoader
 from .core import BackgroundManager, FortuneGenerator, ImageModerator
-from .utils import ImageUtils
+from .utils import (
+    ImageUtils,
+    SUPPORTED_PLATFORMS,
+    get_platform_name,
+    get_user_key,
+    resolve_avatar_url,
+)
 
 
-@register("astrbot_plugin_fortnue", "Xbodw", "今日运势生成器 - 生成一张二次元风格的运势图片", "2.1.0")
+@register("astrbot_plugin_fortnue", "Xbodw", "今日运势生成器 - 生成一张二次元风格的运势图片", "2.2.0")
 class FortunePlugin(Star):
     """今日运势插件 - 生成精美的运势图片"""
     
@@ -109,10 +115,16 @@ class FortunePlugin(Star):
         logger.info(f"[插件配置] 审查器已创建，启用状态: {moderator.is_enabled()}")
         return moderator
     
-    async def _get_avatar_url(self, event: AstrMessageEvent) -> str:
-        """获取用户头像URL"""
-        user_id = event.get_sender_id()
-        return f"https://q1.qlogo.cn/g?b=qq&nk={user_id}&s=640"
+    def _get_user_key(self, event: AstrMessageEvent, user_id: str | None = None) -> str:
+        """获取跨平台唯一的用户数据 key"""
+        return get_user_key(event, user_id)
+
+    async def _get_avatar_url(self, event: AstrMessageEvent) -> str | None:
+        """获取用户头像URL（兼容 aiocqhttp / QQ官方机器人 / Discord）"""
+        platform = get_platform_name(event)
+        if platform not in SUPPORTED_PLATFORMS:
+            logger.debug(f"[平台适配] 未声明的平台适配器: {platform or 'unknown'}，使用通用头像解析")
+        return resolve_avatar_url(event)
 
     def _format_fortune_text(self, user_id: str, user_name: str = "") -> str:
         """将运势数据格式化为纯文本"""
@@ -214,7 +226,7 @@ class FortunePlugin(Star):
 
     async def _handle_fortune_generation(self, event: AstrMessageEvent, source_name: str = None):
         """处理运势图片生成逻辑"""
-        user_id = event.get_sender_id()
+        user_id = self._get_user_key(event)
         user_name = event.get_sender_name()
 
         moderator = self._get_moderator()
@@ -295,13 +307,16 @@ class FortunePlugin(Star):
 
                 self.user_last_backgrounds[user_id] = background.copy()
 
-                # 获取头像
+                # 获取头像（各平台头像来源不同，无法获取时使用默认空白头像）
                 avatar_url = await self._get_avatar_url(event)
-                try:
-                    from .utils import HttpUtils
-                    avatar = await HttpUtils.download_image(avatar_url, timeout=10, proxy=self._get_proxy())
-                except Exception as e:
-                    logger.warning(f"下载头像失败: {e}，将使用默认空白头像")
+                avatar = None
+                if avatar_url:
+                    try:
+                        from .utils import HttpUtils
+                        avatar = await HttpUtils.download_image(avatar_url, timeout=10, proxy=self._get_proxy())
+                    except Exception as e:
+                        logger.warning(f"下载头像失败: {e}，将使用默认空白头像")
+                if avatar is None:
                     from PIL import Image
                     avatar = Image.new('RGB', (100, 100), (200, 200, 200))
 
@@ -344,18 +359,18 @@ class FortunePlugin(Star):
     @filter.command("jryst", alias=["jrys_text", "运势文本"])
     async def jryst_cmd(self, event: AstrMessageEvent):
         """生成今日运势纯文本（无图片）"""
-        user_id = event.get_sender_id()
+        user_id = self._get_user_key(event)
         user_name = event.get_sender_name()
         yield event.plain_result(self._format_fortune_text(user_id, user_name))
 
     @llm_tool(name="get_fortnue")
-    async def get_fortnue(self, event: AstrMessageEvent, userId: int):
+    async def get_fortnue(self, event: AstrMessageEvent, userId: str):
         """获取指定用户的今日运势文本。
 
         Args:
-            userId(int): 用户的ID（如QQ号），用于获取其今日运势
+            userId(string): 用户的ID（如QQ号、QQ OpenID或Discord用户ID），用于获取其今日运势
         """
-        return self._format_fortune_text(str(userId))
+        return self._format_fortune_text(self._get_user_key(event, str(userId)))
 
     @filter.command("jrysn")
     async def jrysn(self, event: AstrMessageEvent):
@@ -377,7 +392,7 @@ class FortunePlugin(Star):
     @jrysl.command("last")
     async def last(self, event: AstrMessageEvent):
         """获取上一次今日运势的原始背景图片（无运势信息）"""
-        user_id = event.get_sender_id()
+        user_id = self._get_user_key(event)
         if user_id not in self.user_last_backgrounds:
             yield event.plain_result("你还没有生成过今日运势，请先使用 /jrys 生成一次~")
             return

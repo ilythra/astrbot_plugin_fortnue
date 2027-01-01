@@ -1,5 +1,30 @@
 name: astrbot_plugin_fortnue
-desc: 生成一张包含多种信息的二次元今日运势图片
-version: 2.1.0
+desc: |
+  一个高度可定制的二次元今日运势插件，支持生成精美运势图片、纯文本运势与 LLM 工具调用。
+
+  ✨ 高度可定制：
+  - 图源可自定义：支持静态列表、API 图源、对象列表图源，可配置图源权重、忽略列表、请求头、附加信息模板（PID/作者等）、图片镜像替换与网络代理。
+  - 图片审查可自定义：支持 AstrBot 内置提供商或 OpenAI Compatible API，提供图源黑白名单、重试/切换图源/提示用户/自动打码等失败策略，可自定义审查提示词与马赛克块大小。
+  - 显示效果可自定义：可配置头像大小、信息卡片高度、幸运提示与每日建议显示、JPEG 输出质量。
+  - 运势内容可自定义：可通过 fortune_data.json 自定义运势等级、描述与建议。
+  - 多平台适配：支持 aiocqhttp（OneBot v11）、QQ 官方机器人（WebSocket / Webhook）与 Discord。
+
+  支持 /jrys、/jryst、/jrysn 及 /jrysl 管理指令组，并提供 get_fortnue LLM 工具。
+display_name: 今日运势
+short_desc: 高度可定制的二次元今日运势插件，支持自定义图源、AI 图片审查、显示样式与多平台适配。
+version: "2.2.0"
 author: Xbodw
 repo: https://github.com/Xbodwf/astrbot_plugin_fortnue
+category: entertainment
+tags:
+  - 运势
+  - 二次元
+  - 图片
+  - 可定制
+  - LLM
+astrbot_version: ">=4.5.0,<5"
+support_platforms:
+  - aiocqhttp
+  - qq_official
+  - qq_official_webhook
+  - discord
